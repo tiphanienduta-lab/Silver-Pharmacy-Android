@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171411">
+<title>Silver Pharmacy</title>
+<style>
+:root{--bg:#171411;--panel:#242424;--panel2:#2d2d2d;--line:#454545;--text:#f5f5f5;--muted:#bdbdbd;--orange:#a94300;--green:#087b18;--red:#a32323;--yellow:#b87900}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#171411;border-bottom:1px solid #39332e;padding:15px max(16px,calc((100vw - 1100px)/2));}
+.brand{text-align:center;font-size:clamp(22px,4vw,30px);font-weight:800;letter-spacing:.2px;margin:2px 0 14px}
+.wrap{max-width:1100px;margin:auto;padding:14px}
+.searchbar{display:flex;gap:9px;max-width:1100px;margin:auto}
+input,select,button{font:inherit}input,select{min-width:0;background:#2b2b2b;border:1px solid #555;border-radius:10px;color:white;padding:12px}
+#search{flex:1;font-size:16px}
+button{border:0;border-radius:9px;padding:11px 15px;color:white;font-weight:650;cursor:pointer}
+button:focus,input:focus,select:focus{outline:2px solid #d8792b;outline-offset:1px}
+.orange{background:var(--orange)}.green{background:var(--green)}.grey{background:#555}.danger{background:#8e2525}.subtle{background:#383838}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.stat{background:var(--panel);border:1px solid #353535;border-radius:12px;padding:13px}
+.stat small{color:var(--muted);display:block}.stat strong{font-size:23px;display:block;margin-top:3px}
+.panel{background:var(--panel);border:1px solid #353535;border-radius:14px;padding:14px;margin:14px 0}
+.panel h2{font-size:18px;margin:0 0 12px}
+.formgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.formgrid input,.formgrid select{width:100%}.span2{grid-column:span 2}.span3{grid-column:span 3}
+.full{grid-column:1/-1}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:14px 0}
+.toolbar select{max-width:220px}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.medicine{background:#222;border:1px solid #343434;border-left:6px solid #16852a;border-radius:13px;padding:13px;position:relative}
+.medicine.low{border-left-color:#d49a17}.medicine.expired{border-left-color:#c33}
+.medhead{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.medname{font-size:17px;font-weight:750;overflow-wrap:anywhere}
+.pill{font-size:11px;border-radius:20px;padding:2px 7px;background:#6d2118;white-space:nowrap}
+.meta{color:#ddd;margin-top:3px}.qty{color:#79ed8b;font-weight:750}.profit{color:#ddd}
+.medbuttons{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.medbuttons button{padding:8px 11px;font-size:13px}
+.delete{background:#666;margin-left:auto}
+.empty{color:var(--muted);text-align:center;padding:30px}
+footer{color:#999;text-align:center;padding:25px 10px;font-size:12px}
+.notice{padding:10px 12px;border-radius:9px;background:#3b2b12;color:#ffdc9b;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:9px;border-bottom:1px solid #414141}th{color:#ccc}
+.hidden{display:none!important}
+.modal{position:fixed;inset:0;background:#000a;z-index:10;display:grid;place-items:center;padding:16px}
+.modalbox{background:#252525;border:1px solid #555;border-radius:14px;padding:18px;width:min(520px,100%);max-height:90vh;overflow:auto}
+.modalbox h2{margin-top:0}
+@media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.list{grid-template-columns:1fr}.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.span2,.span3{grid-column:span 2}.searchbar{gap:6px}.searchbar button{padding:10px}.wrap{padding:10px}}
+@media(min-width:1000px){.wrap{padding:18px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">💊 SILVER PHARMACY</div>
+  <div class="searchbar">
+    <input id="search" placeholder="Search name or category e.g. Antibiotic" aria-label="Search medicines">
+    <button class="orange" id="searchBtn">SEARCH</button><button class="grey" id="clearBtn">CLEAR</button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="grid" aria-label="Pharmacy summary">
+    <div class="stat"><small>Medicines</small><strong id="statMeds">0</strong></div>
+    <div class="stat"><small>Total units</small><strong id="statUnits">0</strong></div>
+    <div class="stat"><small>Low stock</small><strong id="statLow">0</strong></div>
+    <div class="stat"><small>Expired</small><strong id="statExpired">0</strong></div>
+  </section>
+  <div id="alerts"></div>
+  <section class="panel">
+    <h2 id="formTitle">Add medicine</h2>
+    <form id="medicineForm" class="formgrid">
+      <input class="full" id="name" placeholder="Medicine Name* e.g. Brufen" required>
+      <input class="full" id="category" placeholder="Category e.g. Painkiller, Antibiotic" required>
+      <input class="span2" id="buy" type="number" min="0" step="0.01" placeholder="Buy KES*" required>
+      <input class="span2" id="sell" type="number" min="0" step="0.01" placeholder="Sell KES*" required>
+      <input class="span2" id="qty" type="number" min="0" step="1" placeholder="Qty*" required>
+      <input class="full" id="expiry" type="month" aria-label="Expiry month">
+      <input class="full" id="image" type="url" placeholder="Optional medicine image URL">
+      <div class="full actions">
+        <button class="subtle" type="submit" id="saveBtn">＋ ADD MEDICINE</button>
+        <button class="grey hidden" type="button" id="cancelEdit">Cancel edit</button>
+      </div>
+    </form>
+  </section>
+  <div class="toolbar">
+    <strong>Medicine inventory</strong>
+    <select id="filter"><option value="all">All medicines</option><option value="low">Low stock</option><option value="out">Out of stock</option><option value="expired">Expired</option><option value="soon">Expiring within 90 days</option></select>
+  </div>
+  <section id="medicineList" class="list"></section>
+  <section class="panel">
+    <div class="toolbar"><h2 style="margin:0">Sales history</h2><button class="grey" id="clearSales">Clear sales history</button></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Medicine</th><th>Units</th><th>Revenue</th><th>Profit</th></tr></thead><tbody id="salesBody"></tbody></table></div>
+  </section>
+  <section class="panel">
+    <h2>Data backup</h2>
+    <p style="color:#bbb;margin-top:0">Export a backup regularly so you can restore your inventory on another device or after clearing browser data.</p>
+    <div class="actions"><button class="green" id="exportBtn">Export backup</button><button class="grey" id="importBtn">Import backup</button><input class="hidden" type="file" id="backupFile" accept="application/json"></div>
+    <p style="font-size:12px;color:#999">This starter version stores data in this browser on this device. It does not yet sync between devices or provide cloud backup.</p>
+  </section>
+</main>
+<footer>Silver Pharmacy · Inventory and sales manager</footer>
+<div id="modal" class="modal hidden"><div class="modalbox"><h2 id="modalTitle">Restock medicine</h2><p id="modalText"></p><input id="modalQty" type="number" min="1" step="1" placeholder="Quantity"><div class="actions"><button class="green" id="modalConfirm">Confirm</button><button class="grey" id="modalCancel">Cancel</button></div></div></div>
+<script>
+const KEY='silver_pharmacy_v1';
+const seed=[
+{name:'Gofen 400',category:'Painkiller',buy:180,sell:250,qty:4,expiry:'2028-06'},
+{name:'Paratal Junior',category:'Painkiller',buy:220,sell:320,qty:3,expiry:'2028-11'},
+{name:'Mefpar',category:'Painkiller',buy:140,sell:200,qty:20,expiry:'2029-02'},
+{name:'Brufen 400mg',category:'Painkiller',buy:90,sell:140,qty:15,expiry:'2030-07'},
+{name:'Panadol Extra',category:'Painkiller',buy:80,sell:120,qty:30,expiry:'2030-08'},
+{name:'Unigan',category:'Antacid',buy:120,sell:180,qty:2,expiry:'2029-01'},
+{name:'Maalox',category:'Antacid',buy:300,sell:400,qty:9,expiry:'2029-02'}
+].map((m,i)=>({...m,id:'seed'+i,created:Date.now()+i}));
+let state=loadState(),editing=null,pending=null;
+function loadState(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.medicines))return v}catch(e){}return {medicines:seed,sales:[],lowLimit:5}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+const $=id=>document.getElementById(id),money=n=>'KES '+Number(n||0).toLocaleString('en-KE',{maximumFractionDigits:2});
+function todayMonth(){return new Date().toISOString().slice(0,7)}
+function isExpired(m){return !!m.expiry&&m.expiry<todayMonth()}
+function daysUntil(m){if(!m.expiry)return Infinity;return (new Date(m.expiry+'-01')-new Date(todayMonth()+'-01'))/86400000}
+function render(){
+ const meds=state.medicines,units=meds.reduce((a,m)=>a+Number(m.qty),0),low=meds.filter(m=>m.qty>0&&m.qty<=state.lowLimit).length,expired=meds.filter(isExpired).length;
+ $('statMeds').textContent=meds.length;$('statUnits').textContent=units;$('statLow').textContent=low;$('statExpired').textContent=expired;
+ const alerts=[];if(low)alerts.push(`${low} medicine(s) are low in stock.`);if(meds.some(m=>m.qty===0))alerts.push('Some medicines are out of stock.');if(expired)alerts.push(`${expired} medicine(s) have expired. Do not dispense expired stock.`);
+ $('alerts').innerHTML=alerts.map(a=>`<div class="notice">${esc(a)}</div>`).join('');
+ const q=$('search').value.trim().toLowerCase(),f=$('filter').value;
+ const shown=meds.filter(m=>(!q||m.name.toLowerCase().includes(q)||m.category.toLowerCase().includes(q))&&(f==='all'||(f==='low'&&m.qty>0&&m.qty<=state.lowLimit)||(f==='out'&&m.qty===0)||(f==='expired'&&isExpired(m))||(f==='soon'&&daysUntil(m)>=0&&daysUntil(m)<=90)));
+ $('medicineList').innerHTML=shown.length?shown.map(m=>`<article class="medicine ${isExpired(m)?'expired':m.qty<=state.lowLimit?'low':''}">
+ <div class="medhead"><div><div class="medname">${esc(m.name)} <span class="pill">${esc(m.category)}</span></div><div class="meta">Exp: ${esc(m.expiry||'Not set')}</div></div>${m.image?`<img src="${esc(m.image)}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:8px" onerror="this.style.display='none'">`:''}</div>
+ <div class="meta"><span class="qty">Qty: ${m.qty} remaining</span> · <span class="profit">Profit/unit: ${money(m.sell-m.buy)}</span></div>
+ <div class="meta">Buy: ${money(m.buy)} · Sell: ${money(m.sell)}</div>
+ <div class="medbuttons"><button class="orange" onclick="sellOne('${m.id}')">− SELL 1</button><button class="green" onclick="openStock('${m.id}')">＋ RESTOCK</button><button class="subtle" onclick="editMedicine('${m.id}')">Edit</button><button class="delete" onclick="deleteMedicine('${m.id}')">Delete</button></div>
+ </article>`).join(''):'<div class="empty">No medicines match your search.</div>';
+ $('salesBody').innerHTML=state.sales.length?[...state.sales].reverse().map(s=>`<tr><td>${new Date(s.date).toLocaleString()}</td><td>${esc(s.name)}</td><td>${s.qty}</td><td>${money(s.revenue)}</td><td>${money(s.profit)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No sales recorded yet.</td></tr>';
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('medicineForm').addEventListener('submit',e=>{e.preventDefault();const m={name:$('name').value.trim(),category:$('category').value.trim(),buy:+$('buy').value,sell:+$('sell').value,qty:+$('qty').value,expiry:$('expiry').value,image:$('image').value.trim()};if(!m.name||!m.category||m.buy<0||m.sell<0||m.qty<0)return alert('Please check all required fields.');if(m.sell<m.buy&&!confirm('Selling price is below buying price. Save anyway?'))return;
+ const duplicate=state.medicines.find(x=>x.name.toLowerCase()===m.name.toLowerCase()&&x.id!==editing);if(duplicate)return alert('A medicine with this name already exists. Edit the existing record instead.');
+ if(editing){Object.assign(state.medicines.find(x=>x.id===editing),m);editing=null}else state.medicines.push({...m,id:crypto.randomUUID(),created:Date.now()});save();resetForm();render();});
+function resetForm(){$('medicineForm').reset();editing=null;$('formTitle').textContent='Add medicine';$('saveBtn').textContent='＋ ADD MEDICINE';$('cancelEdit').classList.add('hidden')}
+window.editMedicine=id=>{const m=state.medicines.find(x=>x.id===id);if(!m)return;editing=id;for(const k of ['name','category','buy','sell','qty','expiry','image'])$(k).value=m[k]??'';$('formTitle').textContent='Edit medicine';$('saveBtn').textContent='SAVE CHANGES';$('cancelEdit').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})};
+$('cancelEdit').onclick=resetForm;
+window.deleteMedicine=id=>{const m=state.medicines.find(x=>x.id===id);if(m&&confirm(`Delete ${m.name}? This cannot be undone unless you have a backup.`)){state.medicines=state.medicines.filter(x=>x.id!==id);save();render()}};
+window.sellOne=id=>{const m=state.medicines.find(x=>x.id===id);if(!m)return;if(isExpired(m))return alert('This medicine is marked expired. Do not sell it.');if(m.qty<1)return alert('No stock available. Restock first.');m.qty--;state.sales.push({id:crypto.randomUUID(),date:new Date().toISOString(),name:m.name,qty:1,revenue:m.sell,profit:m.sell-m.buy});save();render()};
+window.openStock=id=>{pending=id;$('modalTitle').textContent='Restock medicine';$('modalText').textContent='Enter the number of units to add to stock.';$('modalQty').value=1;$('modal').classList.remove('hidden')};
+$('modalConfirm').onclick=()=>{const n=Number($('modalQty').value),m=state.medicines.find(x=>x.id===pending);if(!Number.isInteger(n)||n<1)return alert('Enter a whole number greater than zero.');if(m)m.qty+=n;save();$('modal').classList.add('hidden');render()};
+$('modalCancel').onclick=()=>{$('modal').classList.add('hidden');pending=null};
+$('searchBtn').onclick=render;$('search').addEventListener('input',render);$('clearBtn').onclick=()=>{$('search').value='';$('filter').value='all';render()};$('filter').onchange=render;
+$('exportBtn').onclick=()=>{
+ const backup=JSON.stringify(state,null,2);
+ const filename='silver-pharmacy-backup-'+todayMonth()+'.json';
+ if(window.SilverBridge && typeof window.SilverBridge.saveBackup==='function'){
+   window.SilverBridge.saveBackup(filename,backup);
+ }else{
+   const blob=new Blob([backup],{type:'application/json'}),a=document.createElement('a');
+   a.href=URL.createObjectURL(blob);a.download=filename;a.click();
+   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ }
+};
+$('importBtn').onclick=()=>$('backupFile').click();
+$('backupFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.medicines)||!Array.isArray(data.sales))throw Error();if(confirm('Replace current data with this backup?')){state=data;save();render();alert('Backup restored successfully.')}}catch(err){alert('That backup file is invalid.')}e.target.value=''};
+$('clearSales').onclick=()=>{if(confirm('Clear all sales history? Inventory quantities will not change.')){state.sales=[];save();render()}};
+render();
+</script>
+</body>
+</html>
